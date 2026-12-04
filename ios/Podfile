@@ -62,5 +62,19 @@ target 'DeadRight' do
         end
       end
     end
+
+    # Resource-bundle targets do not inherit the platform from the Podfile, so a
+    # pod that declares an old minimum leaves one behind at 13.4. That was
+    # harmless until Xcode stopped accepting anything below 15.0, at which point
+    # the whole build fails on a bundle containing no code. Hold every pod target
+    # to the same floor as the app.
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |config|
+        current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if current.nil? || current.to_f < 15.1
+          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+        end
+      end
+    end
   end
 end

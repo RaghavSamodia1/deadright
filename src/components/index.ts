@@ -75,6 +75,9 @@ export { SearchBar } from './SearchBar/SearchBar';
 
 export { SkeletonBlock, SkeletonBetCard } from './Skeleton/Skeleton';
 
+export { Tour } from './Tour/Tour';
+export type { TourStep } from './Tour/Tour';
+
 export { ActionSheet } from './ActionSheet/ActionSheet';
 export type { ActionSheetOption } from './ActionSheet/ActionSheet';
 

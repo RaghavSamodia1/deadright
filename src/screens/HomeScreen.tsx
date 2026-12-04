@@ -3,6 +3,7 @@ import { View, Text, Pressable, ScrollView, RefreshControl, StyleSheet } from 'r
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing, relief } from '../tokens';
+import { hasSeenTour, markTourSeen } from '../lib/tour';
 import {
   ScreenBackground,
   NavHeader,
@@ -10,6 +11,8 @@ import {
   Rise,
   Swap,
   SoundBoard,
+  Tour,
+  type TourStep,
   BetCard,
   Icon,
   type BetCardData,
@@ -39,6 +42,27 @@ export function HomeScreen({ navigation }: any) {
   // is recorded by it — it exists because an app about calling your friends out
   // should be able to play a sad trombone at them.
   const [board, setBoard] = React.useState(false);
+
+  /**
+   * The tour, once. Checked rather than assumed: the flag lives in
+   * AsyncStorage and a failed read reports "seen", so a storage problem
+   * keeps the tour out of the way instead of showing it every launch.
+   */
+  const [tour, setTour] = React.useState(false);
+  React.useEffect(() => {
+    let alive = true;
+    hasSeenTour().then((seen) => {
+      if (alive && !seen) setTour(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const closeTour = React.useCallback(() => {
+    setTour(false);
+    markTourSeen();
+  }, []);
 
   // Was a hardcoded 23.5 with a hardcoded "4 violations this week" — it showed
   // $23.50 to an account whose only jar was empty.
@@ -127,6 +151,33 @@ export function HomeScreen({ navigation }: any) {
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []),
   );
+
+  const TOUR: TourStep[] = [
+    {
+      icon: 'plus',
+      tint: colors.card.amber,
+      title: 'Call it before it happens',
+      body: "Someone says they'll do it. You know they won't. Write it down now, while they're still claiming it — that's the whole app.",
+    },
+    {
+      icon: 'users',
+      tint: colors.bg.surface3,
+      title: 'Bets need a group',
+      body: 'Every bet lives inside one, along with the jar and the ledger. Make a group or join with a friend\'s code — nobody can be added without joining themselves.',
+    },
+    {
+      icon: 'scales',
+      tint: colors.semantic.win,
+      title: 'Settle it fair',
+      body: 'Both sides agree who was right. If you disagree, the group votes. Winning builds your Form; so does being honest about losing.',
+    },
+    {
+      icon: 'ledger',
+      tint: colors.semantic.disputed,
+      title: 'No money ever moves',
+      body: 'The ledger is bookkeeping, nothing more. It remembers who owes what so you can argue about the bet instead of the arithmetic.',
+    },
+  ];
 
   return (
     <ScreenBackground tone="base">
@@ -369,6 +420,8 @@ export function HomeScreen({ navigation }: any) {
           </>
         ))}
       </ScrollView>
+      <Tour visible={tour} steps={TOUR} onDone={closeTour} />
+
 
     </ScreenBackground>
   );

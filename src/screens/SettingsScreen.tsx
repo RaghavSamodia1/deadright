@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 // renders through, so adding a currency meant remembering two places.
 import { CURRENCY_CODES, currencyLabel } from '../lib/money';
 import { resetMyLedger } from '../api/ledger';
+import { resetTour } from '../lib/tour';
 import { plural } from '../lib/plural';
 import { Text, ScrollView, StyleSheet, Linking, Alert, Share } from 'react-native';
 import { colors, spacing } from '../tokens';
@@ -145,6 +146,19 @@ export function SettingsScreen({ navigation }: any) {
             toggle
             toggleValue={autoSettle}
             onToggle={toggleAutoSettle}
+          />
+        </SettingsSection>
+
+        <SettingsSection title="Help">
+          {/* A tour you can only ever see once is a tour you cannot go back to
+              when you finally need it. */}
+          <SettingsRow
+            icon="halo"
+            label="Show the tour again"
+            onPress={async () => {
+              await resetTour();
+              Alert.alert('Tour reset', 'It will run the next time you open the home screen.');
+            }}
           />
         </SettingsSection>
 

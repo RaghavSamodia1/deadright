@@ -1,7 +1,14 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { colors, radius, spacing } from '../tokens';
-import { ScreenBackground, NavHeader, BentoTile, ListRow, SkeletonBlock } from '../components';
+import {
+  BentoTile,
+  ListRow,
+  NavHeader,
+  ScreenBackground,
+  SectionHeader,
+  SkeletonBlock,
+} from '../components';
 import {
   getLedger,
   getLedgerSummary,
@@ -247,7 +254,7 @@ export function LedgerScreen({ navigation }: any) {
 
         {/* Who is up, who is down. Tapping a name opens what it is made of —
             the balance alone cannot say why it is what it is. */}
-        <Text style={styles.section}>WHERE YOU STAND</Text>
+        <SectionHeader title="WHERE YOU STAND" />
         {balances.map((b) => {
           const theyOwe = b.netCents > 0;
           return (
@@ -288,7 +295,7 @@ export function LedgerScreen({ navigation }: any) {
         />
 
         {/* Transactions */}
-        <Text style={styles.section}>RECENT</Text>
+        <SectionHeader title="RECENT" />
         {txnsLoading && txns.length === 0 && (
           <>
             <SkeletonBlock width="100%" height={64} />
@@ -419,12 +426,5 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 4,
     minHeight: 4,
-  },
-  section: {
-    fontFamily: 'Barlow-SemiBold',
-    fontSize: 11,
-    letterSpacing: 2,
-    color: colors.semantic.awaiting,
-    marginTop: spacing[2],
   },
 });

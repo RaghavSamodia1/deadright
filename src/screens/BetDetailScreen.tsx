@@ -3,16 +3,17 @@ import { View, Text, ScrollView, StyleSheet, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { colors, spacing } from '../tokens';
 import {
-  ScreenBackground,
-  NavHeader,
-  BetCard,
-  StatsRow,
-  TimelineEvent,
-  Button,
-  BottomSheet,
   ActionSheet,
+  BetCard,
+  BottomSheet,
+  Button,
   ChoiceChipGroup,
+  NavHeader,
+  ScreenBackground,
+  SectionHeader,
+  StatsRow,
   TextInput,
+  TimelineEvent,
   type BetCardData,
   type Stat,
   type TimelineTone,
@@ -232,7 +233,7 @@ export function BetDetailScreen({ navigation, route }: any) {
 
         <StatsRow stats={stats} />
 
-        <Text style={styles.section}>TIMELINE</Text>
+        <SectionHeader title="TIMELINE" />
         <View style={styles.timeline}>
           {timeline.map((e, i) => (
             <TimelineEvent
@@ -322,7 +323,7 @@ export function BetDetailScreen({ navigation, route }: any) {
       </ScrollView>
 
       <BottomSheet visible={disputeOpen} onDismiss={() => setDisputeOpen(false)}>
-        <Text style={styles.section}>RAISE A DISPUTE</Text>
+        <SectionHeader title="RAISE A DISPUTE" />
         <Text style={styles.disputeBlurb}>
           This goes to a group vote. Say what you think actually happened.
         </Text>
@@ -442,12 +443,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing[8],
   },
   icon: { fontSize: 20, color: colors.text.secondary },
-  section: {
-    fontFamily: 'Barlow-SemiBold',
-    fontSize: 11,
-    letterSpacing: 2,
-    color: colors.semantic.awaiting,
-  },
   timeline: { gap: 0 },
   error: {
     fontFamily: 'Inter-Regular',

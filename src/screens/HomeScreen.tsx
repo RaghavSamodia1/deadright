@@ -10,6 +10,7 @@ import {
   BentoTile,
   Rise,
   Swap,
+  SectionHeader,
   SoundBoard,
   Tour,
   type TourStep,
@@ -398,17 +399,11 @@ export function HomeScreen({ navigation }: any) {
           </View>
         ) : (
           <>
-            <View style={styles.sectionRow}>
-              <Text style={[styles.section, styles.sectionInRow]}>NEEDS YOU</Text>
-              <Pressable
-                onPress={() => navigation.navigate('AllBets')}
-                hitSlop={{ top: 14, bottom: 14, left: 14, right: 8 }}
-                accessibilityRole="button"
-                accessibilityLabel="See all bets"
-              >
-                <Text style={styles.sectionAction}>See all</Text>
-              </Pressable>
-            </View>
+            <SectionHeader
+              title="NEEDS YOU"
+              actionLabel="See all"
+              onActionPress={() => navigation.navigate('AllBets')}
+            />
             {bets.map((bet, i) => (
               <Rise key={bet.id} index={i}>
                 <BetCard

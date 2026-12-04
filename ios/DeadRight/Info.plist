@@ -64,6 +64,18 @@
       <string>Inter-Medium.ttf</string>
       <string>SpaceMono-Bold.ttf</string>
     </array>
+    <!-- iOS 27's SDK kills any app that has not adopted the UIScene
+         lifecycle: the launch traps in
+         _UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption before a
+         single frame renders. React Native still drives its window from the
+         app delegate, so this declares the minimum the runtime check wants —
+         one scene, no multi-window — rather than pretending to a lifecycle the
+         bridge does not use. -->
+    <key>UIApplicationSceneManifest</key>
+    <dict>
+      <key>UIApplicationSupportsMultipleScenes</key>
+      <false/>
+    </dict>
     <key>UILaunchStoryboardName</key>
     <string>SplashScreen</string>
     <key>UIRequiredDeviceCapabilities</key>

@@ -56,6 +56,8 @@ export function HomeScreen({ navigation }: any) {
   const groupsRef = React.useRef<View>(null);
   const betRef = React.useRef<View>(null);
   const ledgerRef = React.useRef<View>(null);
+  const settleRef = React.useRef<View>(null);
+  const formRef = React.useRef<View>(null);
   React.useEffect(() => {
     let alive = true;
     hasSeenTour().then((seen) => {
@@ -86,26 +88,41 @@ export function HomeScreen({ navigation }: any) {
     if (!tour) return;
     scrollRef.current?.scrollTo({ y: 0, animated: false });
     const t = setTimeout(() => {
+      // In the order the loop actually runs, not the order the tiles sit in.
+      // The first cut named each tile and stopped there — true, and useless:
+      // "the ledger remembers who owes what" tells you nothing you couldn't
+      // read off the tile. Each of these teaches one rule you would otherwise
+      // get wrong, and every claim is one the database actually enforces.
       const wanted: { ref: React.RefObject<View>; title: string; body: string }[] = [
         {
           ref: betRef,
-          title: 'Call it before it happens',
-          body: "They say they'll do it. You know they won't. Start it here.",
+          title: 'A call needs a deadline',
+          body: "Write the claim and when it settles. It isn't live until someone takes the other side.",
         },
         {
           ref: groupsRef,
-          title: 'Bets live in a group',
-          body: 'Make one, or join with a friend\'s code. Everything hangs off it.',
+          title: 'Everything hangs off a group',
+          body: "Bets, the jar and the ledger are all per-group. You can't be added to one — you join with a code.",
         },
         {
-          ref: jarRef,
-          title: 'The Cookie Jar',
-          body: 'What the group owes itself for breaking its own rules.',
+          ref: settleRef,
+          title: 'It takes both of you',
+          body: 'One proposes the outcome, the other agrees — or the group votes. Five minutes to undo a mistake.',
         },
         {
           ref: ledgerRef,
-          title: 'No money moves',
-          body: 'The ledger just remembers who owes what.',
+          title: 'No money moves. Ever.',
+          body: 'Settling records who owes what, and they have to accept it. Squaring up happens between you.',
+        },
+        {
+          ref: formRef,
+          title: 'Form is the only thing you win',
+          body: '40% win rate, 25% streak. The last 15% is just agreeing to results instead of stalling.',
+        },
+        {
+          ref: jarRef,
+          title: 'The jar is for rules, not bets',
+          body: "Your group writes its own rules. Break one and it's logged against you — or own up first.",
         },
       ];
       Promise.all(
@@ -325,10 +342,12 @@ export function HomeScreen({ navigation }: any) {
           </BentoTile>
           </View>
           <View style={styles.col}>
+            <View ref={formRef} collapsable={false}>
             <BentoTile
               size="stat" tone="violet-tint" countUp={profile.form_score} label="Form" caption="Details"
               onPress={() => navigation.navigate('Form')}
             />
+            </View>
             <BentoTile
               size="stat" tone="flame"
               value={`${profile.current_streak}×`} label="Streak"
@@ -368,10 +387,12 @@ export function HomeScreen({ navigation }: any) {
               onPress={() => navigation.navigate('Ledger')}
             />
             </View>
+            <View ref={settleRef} collapsable={false}>
             <BentoTile
               size="nav" tone="teal-tint" label="Settle it" icon="dice"
               onPress={() => navigation.navigate('Settle')}
             />
+            </View>
           </View>
         </View>
 

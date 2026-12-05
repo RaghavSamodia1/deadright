@@ -18,7 +18,17 @@
       "infoPlist": {
         "NSCameraUsageDescription": "DeadRight uses the camera so you can snap photo evidence when settling or disputing a bet.",
         "NSPhotoLibraryUsageDescription": "DeadRight needs your photo library so you can attach evidence to a bet.",
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIApplicationSceneManifest": {
+          "UIApplicationSupportsMultipleScenes": false,
+          "UISceneConfigurations": {
+            "UIWindowSceneSessionRoleApplication": [
+              {
+                "UISceneConfigurationName": "Default Configuration"
+              }
+            ]
+          }
+        }
       }
     },
     "android": {

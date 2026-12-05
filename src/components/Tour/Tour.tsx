@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, Text, Modal, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { colors, radius, spacing, elevation } from '../../tokens';
 import { Icon, type IconName } from '../Icon/Icon';
 import { Button } from '../Button/Button';
@@ -54,9 +53,14 @@ export function Tour({ visible, steps, onDone }: TourProps) {
     onDone();
   };
 
+  // Modal's own fade, not Reanimated's. A Reanimated layout animation mounted
+  // inside a Modal is a long-standing source of hard crashes on iOS: the modal
+  // hosts its own UIWindow, and the animation driver and that window disagree
+  // about who owns the view on mount. Android never showed it; the phone did,
+  // and the transition is worth nothing next to launching.
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={finish}>
-      <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(160)} style={styles.scrim}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={finish}>
+      <View style={styles.scrim}>
         {/* Tapping the scrim does not dismiss. One stray tap on a screen you
             have never seen should not cost you the only explanation of it. */}
         {/* No entering animation on the card. SlideInDown measured it before
@@ -88,7 +92,7 @@ export function Tour({ visible, steps, onDone }: TourProps) {
             </Pressable>
           )}
         </View>
-      </Animated.View>
+      </View>
     </Modal>
   );
 }

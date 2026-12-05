@@ -59,4 +59,30 @@
   return [super application:application didReceiveRemoteNotification:userInfo fetchCompletionHandler:completionHandler];
 }
 
+/**
+ * Hand RCTAppDelegate's window to the scene.
+ *
+ * Adopting UIScene stops iOS 27 killing the app at launch, but it changes who
+ * owns the window: UIKit now creates a UIWindowScene, while RCTAppDelegate has
+ * already built its window against the application. The window exists, holds
+ * the React root view, and is attached to nothing on screen — which is the
+ * black screen.
+ *
+ * Re-homing the existing window onto the scene is all that is needed. Building
+ * a fresh one here would mean rebuilding the React root view controller too,
+ * and there would then be two.
+ */
+- (void)scene:(UIScene *)scene
+    willConnectToSession:(UISceneSession *)session
+                 options:(UISceneConnectionOptions *)connectionOptions
+{
+  if (![scene isKindOfClass:[UIWindowScene class]]) {
+    return;
+  }
+  if (self.window) {
+    self.window.windowScene = (UIWindowScene *)scene;
+    [self.window makeKeyAndVisible];
+  }
+}
+
 @end

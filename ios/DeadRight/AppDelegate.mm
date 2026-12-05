@@ -79,10 +79,22 @@
   if (![scene isKindOfClass:[UIWindowScene class]]) {
     return;
   }
-  if (self.window) {
-    self.window.windowScene = (UIWindowScene *)scene;
-    [self.window makeKeyAndVisible];
+
+  // Not self.window. Naming this class in UISceneDelegateClassName makes UIKit
+  // allocate a *second* AppDelegate to act as the scene delegate; it is never
+  // the object UIApplication holds, didFinishLaunchingWithOptions never ran on
+  // it, and its window is nil. Re-homing that nil is exactly as black as doing
+  // nothing, which is what the last build did. The window belongs to the real
+  // application delegate.
+  AppDelegate *appDelegate = (AppDelegate *)UIApplication.sharedApplication.delegate;
+  UIWindow *window = appDelegate.window;
+  if (window == nil) {
+    return;
   }
+
+  window.windowScene = (UIWindowScene *)scene;
+  [window makeKeyAndVisible];
+  self.window = window;
 }
 
 @end

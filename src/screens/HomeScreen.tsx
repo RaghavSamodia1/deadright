@@ -12,8 +12,8 @@ import {
   Swap,
   SectionHeader,
   SoundBoard,
-  Tour,
-  type TourStep,
+  Spotlight,
+  type SpotStep,
   BetCard,
   Icon,
   type BetCardData,
@@ -50,6 +50,12 @@ export function HomeScreen({ navigation }: any) {
    * keeps the tour out of the way instead of showing it every launch.
    */
   const [tour, setTour] = React.useState(false);
+  const [spots, setSpots] = React.useState<SpotStep[]>([]);
+  const scrollRef = React.useRef<ScrollView>(null);
+  const jarRef = React.useRef<View>(null);
+  const groupsRef = React.useRef<View>(null);
+  const betRef = React.useRef<View>(null);
+  const ledgerRef = React.useRef<View>(null);
   React.useEffect(() => {
     let alive = true;
     hasSeenTour().then((seen) => {
@@ -64,6 +70,60 @@ export function HomeScreen({ navigation }: any) {
     setTour(false);
     markTourSeen();
   }, []);
+
+  /**
+   * Measure the tiles, then show the tour.
+   *
+   * Scrolled to the top first, because the holes are window coordinates taken
+   * once: a tile measured half off-screen gets framed half off-screen. The
+   * scroll is then locked for the duration, which is what makes measuring once
+   * safe at all.
+   *
+   * A tile that fails to measure is dropped rather than framed at a guess — a
+   * ring around nothing is worse than one step fewer.
+   */
+  React.useEffect(() => {
+    if (!tour) return;
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    const t = setTimeout(() => {
+      const wanted: { ref: React.RefObject<View>; title: string; body: string }[] = [
+        {
+          ref: betRef,
+          title: 'Call it before it happens',
+          body: "They say they'll do it. You know they won't. Start it here.",
+        },
+        {
+          ref: groupsRef,
+          title: 'Bets live in a group',
+          body: 'Make one, or join with a friend\'s code. Everything hangs off it.',
+        },
+        {
+          ref: jarRef,
+          title: 'The Cookie Jar',
+          body: 'What the group owes itself for breaking its own rules.',
+        },
+        {
+          ref: ledgerRef,
+          title: 'No money moves',
+          body: 'The ledger just remembers who owes what.',
+        },
+      ];
+      Promise.all(
+        wanted.map(
+          (w) =>
+            new Promise<SpotStep | null>((resolve) => {
+              const node = w.ref.current;
+              if (!node) return resolve(null);
+              node.measureInWindow((x, y, width, height) => {
+                if (!width || !height) return resolve(null);
+                resolve({ rect: { x, y, width, height }, title: w.title, body: w.body });
+              });
+            }),
+        ),
+      ).then((all) => setSpots(all.filter(Boolean) as SpotStep[]));
+    }, 400);
+    return () => clearTimeout(t);
+  }, [tour]);
 
   // Was a hardcoded 23.5 with a hardcoded "4 violations this week" — it showed
   // $23.50 to an account whose only jar was empty.
@@ -153,33 +213,6 @@ export function HomeScreen({ navigation }: any) {
     }, []),
   );
 
-  const TOUR: TourStep[] = [
-    {
-      icon: 'plus',
-      tint: colors.card.amber,
-      title: 'Call it before it happens',
-      body: "Someone says they'll do it. You know they won't. Write it down now, while they're still claiming it — that's the whole app.",
-    },
-    {
-      icon: 'users',
-      tint: colors.bg.surface3,
-      title: 'Bets need a group',
-      body: 'Every bet lives inside one, along with the jar and the ledger. Make a group or join with a friend\'s code — nobody can be added without joining themselves.',
-    },
-    {
-      icon: 'scales',
-      tint: colors.semantic.win,
-      title: 'Settle it fair',
-      body: 'Both sides agree who was right. If you disagree, the group votes. Winning builds your Form; so does being honest about losing.',
-    },
-    {
-      icon: 'ledger',
-      tint: colors.semantic.disputed,
-      title: 'No money ever moves',
-      body: 'The ledger is bookkeeping, nothing more. It remembers who owes what so you can argue about the bet instead of the arithmetic.',
-    },
-  ];
-
   return (
     <ScreenBackground tone="base">
       <NavHeader
@@ -224,6 +257,11 @@ export function HomeScreen({ navigation }: any) {
       />
 
       <ScrollView
+        ref={scrollRef}
+        // Locked while the tour runs: the holes are measured once, in window
+        // coordinates, so a scroll underneath them would leave every ring
+        // framing the wrong thing.
+        scrollEnabled={!tour}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -250,6 +288,7 @@ export function HomeScreen({ navigation }: any) {
         {/* Row 1 — Cookie Jar hero + form/streak column */}
         <Rise index={0}>
         <View style={styles.row}>
+          <View ref={jarRef} collapsable={false}>
           <BentoTile
             size="hero"
             tone="amber"
@@ -284,6 +323,7 @@ export function HomeScreen({ navigation }: any) {
               </View>
             )}
           </BentoTile>
+          </View>
           <View style={styles.col}>
             <BentoTile
               size="stat" tone="violet-tint" countUp={profile.form_score} label="Form" caption="Details"
@@ -304,6 +344,7 @@ export function HomeScreen({ navigation }: any) {
             the grid for the header, where people look for it. */}
         <Rise index={1}>
         <View style={styles.row}>
+          <View ref={groupsRef} collapsable={false}>
           <BentoTile
             size="feature" tone="navy" icon="users"
             value={`${groups.length}`}
@@ -313,7 +354,9 @@ export function HomeScreen({ navigation }: any) {
             caption="Open them"
             onPress={() => navigation.navigate('Groups')}
           />
+          </View>
           <View style={styles.col}>
+            <View ref={ledgerRef} collapsable={false}>
             <BentoTile
               size="nav"
               // Was always mint-tint with a rising arrow, so being £5 down was
@@ -324,6 +367,7 @@ export function HomeScreen({ navigation }: any) {
               icon="ledger"
               onPress={() => navigation.navigate('Ledger')}
             />
+            </View>
             <BentoTile
               size="nav" tone="teal-tint" label="Settle it" icon="dice"
               onPress={() => navigation.navigate('Settle')}
@@ -346,11 +390,13 @@ export function HomeScreen({ navigation }: any) {
               the row is whole. New bet was briefly full-width, which left the
               label and icon huddled against the left of a very wide tile —
               expanded, but not filled. */}
+          <View ref={betRef} collapsable={false}>
           <BentoTile
             size="band" tone="amber" label="New bet" icon="plus"
             caption="Call it now"
             onPress={() => navigation.navigate('CreateBet')}
           />
+          </View>
           <BentoTile
             size="stat" tone="violet-tint" label="Pools" icon="party"
             onPress={() => navigation.navigate('Pools')}
@@ -415,7 +461,7 @@ export function HomeScreen({ navigation }: any) {
           </>
         ))}
       </ScrollView>
-      <Tour visible={tour} steps={TOUR} onDone={closeTour} />
+      <Spotlight visible={tour && spots.length > 0} steps={spots} onDone={closeTour} />
 
 
     </ScreenBackground>

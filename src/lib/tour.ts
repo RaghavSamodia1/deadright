@@ -11,7 +11,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * simulator reset — and the worst a failed read can do is show the tour one
  * extra time, which is a far better failure than a crash on first launch.
  */
-const KEY = 'tour.home.v1';
+// v2: the modal lecture became a spotlight that points at the tiles. A
+// different tour, so everyone sees it once more — which is the whole reason
+// the key carries a version.
+const KEY = 'tour.home.v2';
 
 export async function hasSeenTour(): Promise<boolean> {
   try {

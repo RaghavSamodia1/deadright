@@ -76,8 +76,8 @@ export { SearchBar } from './SearchBar/SearchBar';
 export { SkeletonBlock, SkeletonBetCard } from './Skeleton/Skeleton';
 
 export { SectionHeader } from './SectionHeader/SectionHeader';
-export { Tour } from './Tour/Tour';
-export type { TourStep } from './Tour/Tour';
+export { Spotlight } from './Spotlight/Spotlight';
+export type { SpotStep } from './Spotlight/Spotlight';
 
 export { ActionSheet } from './ActionSheet/ActionSheet';
 export type { ActionSheetOption } from './ActionSheet/ActionSheet';

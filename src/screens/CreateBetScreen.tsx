@@ -9,6 +9,8 @@ import {
   TextInput,
   SuggestionCard,
   ChoiceChipGroup,
+  Spotlight,
+  useSpotlightTour,
   GroupCard,
   BetCard,
   Button,
@@ -18,6 +20,7 @@ import { createBet } from '../api/bets';
 import { addOptions } from '../api/ordinals';
 import { getMyGroups } from '../api/groups';
 import { sharpen } from '../api/sharpen';
+import { TOUR_KEYS } from '../lib/tour';
 import { getSettings } from '../api/settings';
 import { getMyProfile } from '../api/profile';
 import { currencySymbol, formatMoney, parseAmountToCents } from '../lib/money';
@@ -305,6 +308,44 @@ export function CreateBetScreen({ navigation, route }: any) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statement, type, sharpened, rejected]);
 
+  /**
+   * Taught on Details, not on the first screen.
+   *
+   * Step one is a text box with the keyboard already up; there is nothing to
+   * explain and nowhere to put a card. Details is where the three decisions
+   * live that people get wrong — what shape the bet is, what "settled" means,
+   * and whether any of this is real money.
+   */
+  const typeRef = React.useRef<View>(null);
+
+  /**
+   * One step, on the question people answer wrong.
+   *
+   * There were three: the shape, the deadline, and that none of the stakes are
+   * real money. The other two sit below the fold, and bringing them into view
+   * meant the tour scrolling the screen itself — which it got wrong here in a
+   * way it does not elsewhere. Details is reached straight out of a focused
+   * text field, and the keyboard collapsing underneath meant a scroll this
+   * screen did not honour at measuring time but did honour at display time, so
+   * every caption after the first was drawn against the section below its own.
+   *
+   * Rather than ship rings pointing at the wrong chips, this teaches the one
+   * thing that is on screen without scrolling. The stake point is not lost:
+   * "No real money moves — it's tracked on the ledger" is printed above those
+   * chips already, which is where it belonged anyway.
+   */
+  const tour = useSpotlightTour(
+    TOUR_KEYS.createBet,
+    [
+      {
+        ref: typeRef,
+        title: 'The shape changes the game',
+        body: 'Yes / No puts people on sides. Over / Under takes none — everyone names a number, closest wins. Ranking scores the order you call.',
+      },
+    ],
+    at('Details'),
+  );
+
   const next = () => (step === STEPS.length - 1 ? submit() : setStep(step + 1));
   const back = () => (step === 0 ? navigation.goBack() : setStep(step - 1));
 
@@ -313,7 +354,9 @@ export function CreateBetScreen({ navigation, route }: any) {
       <NavHeader variant="modal" title={STEPS[step]} onBack={() => navigation.goBack()} />
       <ProgressDots total={STEPS.length} current={step} style={styles.dots} />
 
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
+      <ScrollView
+        ref={tour.scrollRef}
+        style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets>
         {at('Statement') && (
           <>
@@ -341,7 +384,9 @@ export function CreateBetScreen({ navigation, route }: any) {
         {at('Details') && (
           <>
             <Text style={styles.q}>How is it settled?</Text>
-            <ChoiceChipGroup options={TYPE_OPTS} value={type} onChange={setType} />
+            <View ref={typeRef} collapsable={false}>
+              <ChoiceChipGroup options={TYPE_OPTS} value={type} onChange={setType} />
+            </View>
 
             {type === 'overunder' && (
               <>
@@ -545,6 +590,12 @@ export function CreateBetScreen({ navigation, route }: any) {
           style={styles.nextBtn}
         />
       </View>
+      <Spotlight
+        visible={tour.visible}
+        steps={tour.steps}
+        onStep={tour.onStep}
+        onDone={tour.close}
+      />
     </ScreenBackground>
   );
 }

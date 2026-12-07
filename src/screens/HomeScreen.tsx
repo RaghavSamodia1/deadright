@@ -3,7 +3,7 @@ import { View, Text, Pressable, ScrollView, RefreshControl, StyleSheet } from 'r
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing, relief } from '../tokens';
-import { hasSeenTour, markTourSeen } from '../lib/tour';
+import { TOUR_KEYS } from '../lib/tour';
 import {
   ScreenBackground,
   NavHeader,
@@ -13,7 +13,7 @@ import {
   SectionHeader,
   SoundBoard,
   Spotlight,
-  type SpotStep,
+  useSpotlightTour,
   BetCard,
   Icon,
   type BetCardData,
@@ -45,102 +45,58 @@ export function HomeScreen({ navigation }: any) {
   const [board, setBoard] = React.useState(false);
 
   /**
-   * The tour, once. Checked rather than assumed: the flag lives in
-   * AsyncStorage and a failed read reports "seen", so a storage problem
-   * keeps the tour out of the way instead of showing it every launch.
+   * The tour, once, pointing at the real tiles.
+   *
+   * In the order the loop actually runs, not the order the tiles sit in. The
+   * first cut of this copy named each tile and stopped there — true, and
+   * useless: "the ledger remembers who owes what" tells you nothing you could
+   * not read off the tile. Each caption teaches one rule you would otherwise
+   * get wrong, and every claim is one the database enforces.
    */
-  const [tour, setTour] = React.useState(false);
-  const [spots, setSpots] = React.useState<SpotStep[]>([]);
-  const scrollRef = React.useRef<ScrollView>(null);
   const jarRef = React.useRef<View>(null);
   const groupsRef = React.useRef<View>(null);
   const betRef = React.useRef<View>(null);
   const ledgerRef = React.useRef<View>(null);
   const settleRef = React.useRef<View>(null);
   const formRef = React.useRef<View>(null);
-  React.useEffect(() => {
-    let alive = true;
-    hasSeenTour().then((seen) => {
-      if (alive && !seen) setTour(true);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
-  const closeTour = React.useCallback(() => {
-    setTour(false);
-    markTourSeen();
-  }, []);
-
-  /**
-   * Measure the tiles, then show the tour.
-   *
-   * Scrolled to the top first, because the holes are window coordinates taken
-   * once: a tile measured half off-screen gets framed half off-screen. The
-   * scroll is then locked for the duration, which is what makes measuring once
-   * safe at all.
-   *
-   * A tile that fails to measure is dropped rather than framed at a guess — a
-   * ring around nothing is worse than one step fewer.
-   */
-  React.useEffect(() => {
-    if (!tour) return;
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
-    const t = setTimeout(() => {
-      // In the order the loop actually runs, not the order the tiles sit in.
-      // The first cut named each tile and stopped there — true, and useless:
-      // "the ledger remembers who owes what" tells you nothing you couldn't
-      // read off the tile. Each of these teaches one rule you would otherwise
-      // get wrong, and every claim is one the database actually enforces.
-      const wanted: { ref: React.RefObject<View>; title: string; body: string }[] = [
-        {
-          ref: betRef,
-          title: 'A call needs a deadline',
-          body: "Write the claim and when it settles. It isn't live until someone takes the other side.",
-        },
-        {
-          ref: groupsRef,
-          title: 'Everything hangs off a group',
-          body: "Bets, the jar and the ledger are all per-group. You can't be added to one — you join with a code.",
-        },
-        {
-          ref: settleRef,
-          title: 'It takes both of you',
-          body: 'One proposes the outcome, the other agrees — or the group votes. Five minutes to undo a mistake.',
-        },
-        {
-          ref: ledgerRef,
-          title: 'No money moves. Ever.',
-          body: 'Settling records who owes what, and they have to accept it. Squaring up happens between you.',
-        },
-        {
-          ref: formRef,
-          title: 'Form is the only thing you win',
-          body: '40% win rate, 25% streak. The last 15% is just agreeing to results instead of stalling.',
-        },
-        {
-          ref: jarRef,
-          title: 'The jar is for rules, not bets',
-          body: "Your group writes its own rules. Break one and it's logged against you — or own up first.",
-        },
-      ];
-      Promise.all(
-        wanted.map(
-          (w) =>
-            new Promise<SpotStep | null>((resolve) => {
-              const node = w.ref.current;
-              if (!node) return resolve(null);
-              node.measureInWindow((x, y, width, height) => {
-                if (!width || !height) return resolve(null);
-                resolve({ rect: { x, y, width, height }, title: w.title, body: w.body });
-              });
-            }),
-        ),
-      ).then((all) => setSpots(all.filter(Boolean) as SpotStep[]));
-    }, 400);
-    return () => clearTimeout(t);
-  }, [tour]);
+  const tour = useSpotlightTour(TOUR_KEYS.home, [
+    {
+      ref: betRef,
+      title: 'A call needs a deadline',
+      body: "Write the claim and when it settles. It isn't live until someone takes the other side.",
+    },
+    {
+      ref: groupsRef,
+      title: 'Everything hangs off a group',
+      body: "Bets, the jar and the ledger are all per-group. You can't be added to one — you join with a code.",
+    },
+    {
+      ref: ledgerRef,
+      title: 'No money moves. Ever.',
+      body: 'Settling records who owes what, and they have to accept it. Squaring up happens between you.',
+    },
+    {
+      ref: formRef,
+      title: 'Form is the only thing you win',
+      body: '40% win rate, 25% streak. The last 15% is just agreeing to results instead of stalling.',
+    },
+    {
+      ref: jarRef,
+      title: 'The jar is for rules, not bets',
+      body: "Your group writes its own rules. Break one and it's logged against you — or own up first.",
+    },
+    {
+      // Named "Settle it" and sitting beside the ledger, so the first draft of
+      // this caption described bet resolution: propose, agree, group vote.
+      // Wrong screen. This one opens coin, dice and a picker, and records
+      // nothing by design. Resolution is taught on the bet itself.
+      ref: settleRef,
+      title: 'For when nobody can be right',
+      body: 'Coin, dice, a picker — the things you reach for mid-argument. Nothing here is recorded.',
+    },
+  ]);
+  const scrollRef = tour.scrollRef;
 
   // Was a hardcoded 23.5 with a hardcoded "4 violations this week" — it showed
   // $23.50 to an account whose only jar was empty.
@@ -278,7 +234,6 @@ export function HomeScreen({ navigation }: any) {
         // Locked while the tour runs: the holes are measured once, in window
         // coordinates, so a scroll underneath them would leave every ring
         // framing the wrong thing.
-        scrollEnabled={!tour}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -482,7 +437,12 @@ export function HomeScreen({ navigation }: any) {
           </>
         ))}
       </ScrollView>
-      <Spotlight visible={tour && spots.length > 0} steps={spots} onDone={closeTour} />
+      <Spotlight
+        visible={tour.visible}
+        steps={tour.steps}
+        onStep={tour.onStep}
+        onDone={tour.close}
+      />
 
 
     </ScreenBackground>

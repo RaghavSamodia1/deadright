@@ -154,10 +154,13 @@ export function SettingsScreen({ navigation }: any) {
               when you finally need it. */}
           <SettingsRow
             icon="halo"
-            label="Show the tour again"
+            label="Show the tips again"
             onPress={async () => {
               await resetTour();
-              Alert.alert('Tour reset', 'It will run the next time you open the home screen.');
+              Alert.alert(
+                'Tips reset',
+                'Home, the ledger, making a bet and settling one will each explain themselves again next time you open them.',
+              );
             }}
           />
         </SettingsSection>

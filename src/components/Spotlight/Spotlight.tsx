@@ -22,6 +22,14 @@ interface SpotlightProps {
   visible: boolean;
   steps: SpotStep[];
   onDone: () => void;
+  /**
+   * Put the screen back where this step's hole was measured.
+   *
+   * Called before the index moves, not in an effect afterwards: a frame drawn
+   * with the new ring over the old scroll offset is a frame with the hole in
+   * the wrong place, and on a long screen that is very visible.
+   */
+  onStep?: (index: number) => void;
 }
 
 /** How far the dimmed cut-out stands off the tile it frames. */
@@ -47,7 +55,7 @@ const EDGE = 24;
  * at all — a measured hole drifts the moment anyone scrolls — and locking the
  * scroll answers it rather than avoiding the problem.
  */
-export function Spotlight({ visible, steps, onDone }: SpotlightProps) {
+export function Spotlight({ visible, steps, onDone, onStep }: SpotlightProps) {
   const [i, setI] = React.useState(0);
   const [capH, setCapH] = React.useState(0);
   const { width, height } = useWindowDimensions();
@@ -133,7 +141,11 @@ export function Spotlight({ visible, steps, onDone }: SpotlightProps) {
           <ProgressDots total={steps.length} current={i} />
           <Button
             label={last ? 'Got it' : 'Next'}
-            onPress={() => (last ? finish() : setI(i + 1))}
+            onPress={() => {
+              if (last) return finish();
+              onStep?.(i + 1);
+              setI(i + 1);
+            }}
             fullWidth
             style={styles.next}
           />

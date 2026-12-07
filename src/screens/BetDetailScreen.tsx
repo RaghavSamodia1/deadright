@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { View, Text, ScrollView, StyleSheet, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { TOUR_KEYS } from '../lib/tour';
 import { colors, spacing } from '../tokens';
 import {
   ActionSheet,
@@ -8,6 +9,8 @@ import {
   BottomSheet,
   Button,
   ChoiceChipGroup,
+  Spotlight,
+  useSpotlightTour,
   NavHeader,
   ScreenBackground,
   SectionHeader,
@@ -100,6 +103,53 @@ export function BetDetailScreen({ navigation, route }: any) {
     !myEntry.agreed &&
     ((raw.status === 'resolved' && disputeWindowOpen && raw.resolved_by !== raw.uid) ||
       raw.status === 'pending_agreement');
+
+  /**
+   * The bet screen teaches whichever moment you have actually landed on.
+   *
+   * Which targets exist depends on the bet: a bet you can only watch has no
+   * buttons at all. Absent refs are dropped by the hook, so each branch below
+   * only ever describes something that is on the screen.
+   */
+  const timelineRef = React.useRef<View>(null);
+  const decisionRef = React.useRef<View>(null);
+  const resolveRef = React.useRef<View>(null);
+  const joinRef = React.useRef<View>(null);
+
+  const tourKey = awaitingMyCall
+    ? TOUR_KEYS.betDetailDecide
+    : canResolve
+      ? TOUR_KEYS.betDetailResolve
+      : TOUR_KEYS.betDetailJoin;
+
+  const tour = useSpotlightTour(
+    tourKey,
+    [
+      {
+        ref: decisionRef,
+        title: 'Agree, or send it to the group',
+        body: 'Agreeing settles it and writes the ledger entry. Disputing puts it to a group vote instead.',
+      },
+      {
+        ref: resolveRef,
+        title: 'Resolving is a proposal',
+        body: "You say what happened; it isn't final until the other side agrees. Five minutes to undo if you misfire.",
+      },
+      {
+        ref: joinRef,
+        title: 'A bet needs someone against you',
+        body: 'Taking a side is what makes it live. Until somebody does, this is just a claim with a deadline.',
+      },
+      {
+        ref: timelineRef,
+        title: 'Everything is on the record',
+        body: 'Who joined, who proposed what, who agreed and when. Nobody gets to rewrite how it went.',
+      },
+    ],
+    // Not until the bet has actually loaded — MOCK stands in while it does,
+    // and measuring placeholder buttons would frame the wrong thing.
+    !loading && !!raw,
+  );
 
   const { run: agree, loading: agreeing } = useAction(agreeOutcome);
   const { run: dispute, loading: disputing, error: disputeError } = useAction(raiseDispute);
@@ -226,7 +276,9 @@ export function BetDetailScreen({ navigation, route }: any) {
         ]}
       />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
+      <ScrollView
+        ref={tour.scrollRef}
+        contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets>
         <BetCard bet={bet} onPress={() => {}} />
@@ -234,7 +286,7 @@ export function BetDetailScreen({ navigation, route }: any) {
         <StatsRow stats={stats} />
 
         <SectionHeader title="TIMELINE" />
-        <View style={styles.timeline}>
+        <View ref={timelineRef} collapsable={false} style={styles.timeline}>
           {timeline.map((e, i) => (
             <TimelineEvent
               key={i}
@@ -251,7 +303,7 @@ export function BetDetailScreen({ navigation, route }: any) {
         {/* An outcome has been proposed — the other side either agrees or
             contests it. Without this the state machine dead-ends. */}
         {awaitingMyCall ? (
-          <View style={styles.decision}>
+          <View ref={decisionRef} collapsable={false} style={styles.decision}>
             <Text style={styles.decisionTitle}>
               {raw?.status === 'resolved'
                 ? 'This was settled without you. Agree, or dispute it.'
@@ -274,12 +326,14 @@ export function BetDetailScreen({ navigation, route }: any) {
             />
           </View>
         ) : canResolve ? (
+          <View ref={resolveRef} collapsable={false}>
           <Button
             label="Resolve it"
             onPress={() => navigation.navigate('Resolution', { id: bet.id, title: bet.title, callKind: bet.callKind, callUnit: bet.callUnit })}
             fullWidth
             style={styles.cta}
           />
+          </View>
         ) : canJoin && isOrdinal ? (
           // Ordinal bets are a predicted order, not a side — Kendall tau scores
           // how close you land, so they need the ranker, not the A/B picker.
@@ -291,6 +345,7 @@ export function BetDetailScreen({ navigation, route }: any) {
           />
         ) : canJoin ? (
           <>
+            <View ref={joinRef} collapsable={false}>
             <Button
               label={
                 bet.callKind
@@ -308,6 +363,7 @@ export function BetDetailScreen({ navigation, route }: any) {
               fullWidth
               style={styles.cta}
             />
+            </View>
             {canSettleEarly && (
               <Button
                 label="Settle it now"
@@ -374,6 +430,13 @@ export function BetDetailScreen({ navigation, route }: any) {
             : []),
         ]}
         onDismiss={() => setMenuOpen(false)}
+      />
+
+      <Spotlight
+        visible={tour.visible}
+        steps={tour.steps}
+        onStep={tour.onStep}
+        onDone={tour.close}
       />
     </ScreenBackground>
   );

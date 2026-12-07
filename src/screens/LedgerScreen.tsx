@@ -8,6 +8,8 @@ import {
   ScreenBackground,
   SectionHeader,
   SkeletonBlock,
+  Spotlight,
+  useSpotlightTour,
 } from '../components';
 import {
   getLedger,
@@ -20,6 +22,7 @@ import { getMyGroups } from '../api/groups';
 import { getJarSummary } from '../api/jar';
 import { useQuery } from '../hooks/useQuery';
 import { plural } from '../lib/plural';
+import { TOUR_KEYS } from '../lib/tour';
 import { useCurrency } from '../hooks/useCurrency';
 import { formatMoney, totalsByCurrency, currencyLabel, currencySymbol } from '../lib/money';
 import { uidOrNull } from '../lib/supabase';
@@ -70,7 +73,7 @@ export function LedgerScreen({ navigation }: any) {
     [],
   );
 
-  const { data: awaitingMe } = useQuery(countProposalsForMe, 0);
+  const { data: awaitingMe, loading: awaitingLoading } = useQuery(countProposalsForMe, 0);
 
   // Only people something is still owed to or by. Everyone else — including
   // anyone already squared up with — is on the Balances screen.
@@ -152,13 +155,52 @@ export function LedgerScreen({ navigation }: any) {
   const pendingCents = pendingTotals[0]?.cents ?? 0;
   const pendingCurrency = pendingTotals[0]?.currency ?? currency;
 
+  /**
+   * What the ledger is, taught where the misunderstanding would happen.
+   *
+   * The home tour says "no money moves"; this says what does move instead, and
+   * that an entry somebody else wrote is a claim until you accept it. The
+   * waiting row only exists when something is actually waiting, and the hook
+   * drops the step when it is not there.
+   */
+  const netRef = React.useRef<View>(null);
+  const waitingRef = React.useRef<View>(null);
+  const addRef = React.useRef<View>(null);
+
+  const tour = useSpotlightTour(
+    TOUR_KEYS.ledger,
+    [
+      {
+        ref: netRef,
+        title: 'Bookkeeping, not a wallet',
+        body: 'The running total of everything bet and spent. No balance is held here and nothing is ever charged.',
+      },
+      {
+        ref: waitingRef,
+        title: 'An entry is a claim until you agree',
+        body: "Somebody saying you owe them does not make it so. Nothing counts against you until you've accepted it.",
+      },
+      {
+        ref: addRef,
+        title: 'Not everything is a bet',
+        body: 'A round, a taxi, a tenner lent — record it here and it lands in the same running total.',
+      },
+    ],
+    // Waits for the proposal count: measuring before it lands would drop the
+    // "waiting on you" step on the one visit where it mattered most.
+    !awaitingLoading,
+  );
+
   return (
     <ScreenBackground tone="base">
       <NavHeader variant="back" title="Ledger" onBack={() => navigation.goBack()} />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        ref={tour.scrollRef}
+        contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Row 1 — net balance hero + pending / jar column */}
         <View style={styles.row}>
+          <View ref={netRef} collapsable={false}>
           <BentoTile
             size="hero"
             tone={netCents >= 0 ? 'mint' : 'coral'}
@@ -195,6 +237,7 @@ export function LedgerScreen({ navigation }: any) {
               )}
             </View>
           </BentoTile>
+          </View>
           <View style={styles.col}>
             <BentoTile
               size="stat" tone="amber-tint"
@@ -243,6 +286,7 @@ export function LedgerScreen({ navigation }: any) {
         </BentoTile>
 
         {awaitingMe > 0 && (
+          <View ref={waitingRef} collapsable={false}>
           <ListRow
             title={`${plural(awaitingMe, 'entry', 'entries')} waiting on you`}
             subtitle="Somebody recorded something. Nothing counts until you agree."
@@ -250,6 +294,7 @@ export function LedgerScreen({ navigation }: any) {
             elevated
             onPress={() => navigation.navigate('Balances')}
           />
+          </View>
         )}
 
         {/* Who is up, who is down. Tapping a name opens what it is made of —
@@ -287,12 +332,14 @@ export function LedgerScreen({ navigation }: any) {
           showChevron
           onPress={() => navigation.navigate('Balances')}
         />
+        <View ref={addRef} collapsable={false}>
         <ListRow
           title="Add a transaction"
           subtitle="A round, a taxi, a tenner — anything that wasn't a bet"
           showChevron
           onPress={() => navigation.navigate('RecordEntry')}
         />
+        </View>
 
         {/* Transactions */}
         <SectionHeader title="RECENT" />
@@ -329,6 +376,12 @@ export function LedgerScreen({ navigation }: any) {
           />
         ))}
       </ScrollView>
+      <Spotlight
+        visible={tour.visible}
+        steps={tour.steps}
+        onStep={tour.onStep}
+        onDone={tour.close}
+      />
     </ScreenBackground>
   );
 }

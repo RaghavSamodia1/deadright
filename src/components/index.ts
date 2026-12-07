@@ -78,6 +78,8 @@ export { SkeletonBlock, SkeletonBetCard } from './Skeleton/Skeleton';
 export { SectionHeader } from './SectionHeader/SectionHeader';
 export { Spotlight } from './Spotlight/Spotlight';
 export type { SpotStep } from './Spotlight/Spotlight';
+export { useSpotlightTour } from './Spotlight/useSpotlightTour';
+export type { SpotTarget } from './Spotlight/useSpotlightTour';
 
 export { ActionSheet } from './ActionSheet/ActionSheet';
 export type { ActionSheetOption } from './ActionSheet/ActionSheet';
